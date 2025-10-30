@@ -1,5 +1,3 @@
-
-
 import { useEffect, useState } from "react";
 import "./DoctorDashboard.css";
 import Header from "../Header";
@@ -15,59 +13,115 @@ const DoctorDashboard = () => {
   const [newTime, setNewTime] = useState("");
   const [consultationNotes, setConsultationNotes] = useState({});
   const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-
+  const token = localStorage.getItem("authToken");
+   
   useEffect(() => {
-    const allAppointments = JSON.parse(localStorage.getItem("healthAppointments")) || [];
-    const matchingAppointments = allAppointments.filter(
-      (appt) => appt.specialization === currentUser.specialization
-    );
-    setAppointments(matchingAppointments);
-  }, [currentUser.specialization]);
-
-  const updateAppointments = (updatedList) => {
-    setAppointments(updatedList);
-    const allAppointments = JSON.parse(localStorage.getItem("healthAppointments")) || [];
-    const updatedAll = allAppointments.map((appt) =>
-      updatedList.find((a) => a.id === appt.id) || appt
-    );
-    localStorage.setItem("healthAppointments", JSON.stringify(updatedAll));
-  };
-
-  const handleComplete = (id) => {
-    const updated = appointments.map((appt) =>
-      appt.id === id
-        ? {
-            ...appt,
-            status: "Confirmed",
-            consultation: consultationNotes[id] || "No notes provided",
+    const fetchAppointments = async () => {
+      try {
+        const response = await fetch(
+          `http://localhost:5127/api/DoctorDashboard/appointments?doctorId=${currentUser.id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
           }
-        : appt
-    );
-    updateAppointments(updated);
-    setConsultationNotes((prev) => ({ ...prev, [id]: "" }));
+        );
+        const data = await response.json();
+        setAppointments(data);
+      } catch (error) {
+        console.error("Failed to fetch doctor appointments:", error);
+      }
+    };
+
+    fetchAppointments();
+  }, [currentUser.id, token]);
+
+  const handleComplete = async (id) => {
+    const notes = consultationNotes[id] || "No notes provided";
+    try {
+      const response = await fetch(
+        `http://localhost:5127/api/DoctorDashboard/consult/${id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ notes })
+        }
+      );
+
+      if (!response.ok) throw new Error("Failed to update consultation");
+
+      const updated = appointments.map((appt) =>
+        appt.id === id ? { ...appt, status: "Completed", consultation: notes } : appt
+      );
+      setAppointments(updated);
+      setConsultationNotes((prev) => ({ ...prev, [id]: "" }));
+    } catch (error) {
+      console.error("Error completing appointment:", error);
+      alert("Failed to confirm appointment.");
+    }
   };
 
-  const handleCancel = (id) => {
-    const updated = appointments.map((appt) =>
-      appt.id === id ? { ...appt, status: "Cancelled" } : appt
-    );
-    updateAppointments(updated);
+  const handleCancel = async (id) => {
+    try {
+      const response = await fetch(
+        `http://localhost:5127/api/DoctorDashboard/cancel/${id}`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      if (!response.ok) throw new Error("Failed to cancel appointment");
+
+      const updated = appointments.map((appt) =>
+        appt.id === id ? { ...appt, status: "Cancelled" } : appt
+      );
+      setAppointments(updated);
+    } catch (error) {
+      console.error("Error cancelling appointment:", error);
+      alert("Failed to cancel appointment.");
+    }
   };
 
   const handleReschedule = (id) => {
     setRescheduleId(id);
   };
 
-  const confirmReschedule = () => {
-    const updated = appointments.map((appt) =>
-      appt.id === rescheduleId
-        ? { ...appt, date: newDate, time: newTime, status: "Rescheduled" }
-        : appt
-    );
-    updateAppointments(updated);
-    setRescheduleId(null);
-    setNewDate("");
-    setNewTime("");
+  const confirmReschedule = async () => {
+    try {
+      const response = await fetch(
+        `http://localhost:5127/api/DoctorDashboard/reschedule/${rescheduleId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          // body: JSON.stringify({ newDate, newTime })
+          body: JSON.stringify({ date: newDate, time: newTime }) 
+        }
+      );
+
+      if (!response.ok) throw new Error("Failed to reschedule");
+
+      const updated = appointments.map((appt) =>
+        appt.id === rescheduleId
+          ? { ...appt, date: newDate, time: newTime, status: "Rescheduled" }
+          : appt
+      );
+      setAppointments(updated);
+      setRescheduleId(null);
+      setNewDate("");
+      setNewTime("");
+    } catch (error) {
+      console.error("Error rescheduling appointment:", error);
+      alert("Failed to reschedule appointment.");
+    }
   };
 
   const filteredAppointments = filteredDate
@@ -79,7 +133,6 @@ const DoctorDashboard = () => {
   return (
     <>
       <Header />
-
       <div className="dashboard-container">
         <h2>Welcome Dr. {currentUser.name}</h2>
         <p><strong>Specialization:</strong> {currentUser.specialization}</p>
@@ -108,7 +161,7 @@ const DoctorDashboard = () => {
                   <p><strong>Symptoms:</strong> {appt.symptoms || "Not provided"}</p>
                   <p><strong>Consultation:</strong> {appt.consultation || "Not yet provided"}</p>
 
-                  {appt.status !== "Confirmed" && appt.status !== "Cancelled" && (
+                  {appt.status !== "Completed" && appt.status !== "Cancelled" && (
                     <>
                       <div className="consultation-field">
                         <label>Consultation Notes:</label>

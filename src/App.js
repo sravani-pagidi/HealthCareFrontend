@@ -9,9 +9,10 @@ import PatientDashboard from './components/Dashboard/PatientDashboard';
 import LoginSelection from './components/Auth/LoginSelection';
 import RegisterSelection from './components/Auth/RegisterSelection';
 import Specializations from './components/Dashboard/Specializations';
-import DoctorsList from './components/pages/DoctorsList';
+
 import DoctorDashboard from './components/Dashboard/DoctorDashboard';
 import Appointment from './components/pages/AppointmentPage';
+import DoctorList from './components/pages/DoctorsList';
 
 
 function App() {
@@ -25,7 +26,9 @@ function App() {
         <Route path="/login-selection" element={<LoginSelection />} />
         <Route path="/register-selection" element={<RegisterSelection />} />
         <Route path="/specializations" element={<Specializations />} />
-        <Route path="/doctors/:specialization" element={<DoctorsList />} />
+        {/* <Route path="/doctors/:specialization" element={<DoctorsList />} /> */}
+        <Route path="/doctors/:specialization" element={<DoctorList />} />
+
         <Route path="/patient-dashboard" element={<PatientDashboard />} />
         <Route path="/book/:doctorId/:mode" element={<Appointment />} />
         <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
