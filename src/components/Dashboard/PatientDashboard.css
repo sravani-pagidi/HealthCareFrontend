@@ -70,3 +70,8 @@
   border: 1px solid #ddd;
   border-radius: 8px;
 }
+.appointment-card.accepted {
+  border-left: 5px solid green;
+  background-color: #f0fff0;
+}
+
